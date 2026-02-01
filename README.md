@@ -1,32 +1,61 @@
-# AI-Driven CCTV Crime Analysis Dashboard
+# AI-Driven CCTV Crime Analysis Dashboard for NSCDC
 
-A real-time surveillance system powered by YOLOv11 object detection and ByteTrack for intelligent threat detection. This application analyzes CCTV video feeds to identify suspicious activities including loitering individuals and repeated vehicle presence.
+**Version 2.0.0 - Enhanced Edition**
+
+A professional real-time surveillance system powered by YOLOv11 deep learning model to detect and track suspicious behavior in CCTV footage for Nigeria Security & Civil Defence Corps (NSCDC). Enhanced with professional UI/UX, multi-source video input, and advanced configuration options.
 
 ## 🎯 Features
 
-- **Real-Time Object Detection**: Utilizes YOLOv11 nano model for fast, accurate object detection
+### Core Detection & Tracking
+- **Real-Time Object Detection**: YOLOv11 nano model with 90+ FPS for efficient detection
 - **Persistent Tracking**: ByteTrack algorithm maintains consistent object IDs across frames
 - **Threat Detection**:
-  - 🚶 **Loitering Detection**: Identifies individuals remaining in frame for 30+ seconds
-  - 🚗 **Vehicle Monitoring**: Alerts on vehicles present for 60+ seconds (suspicious behavior)
-- **Interactive Web Dashboard**: Built with Streamlit for easy visualization and control
-- **Real-Time Metrics**: Live display of people and vehicle counts
-- **Visual Annotations**: Bounding boxes with ID labels for each detected object
-- **Alert System**: Warning notifications for detected threats
+  - 🚶 **Loitering Detection**: Identifies individuals remaining in suspicious areas (configurable 5-120s)
+  - 🚗 **Vehicle Monitoring**: Alerts on repeated vehicle presence (configurable 10-180s)
+- **Confidence Tuning**: Adjustable detection confidence (0.1-1.0) for precision vs. recall optimization
+
+### Professional UI/UX
+- **NSCDC Branding**: Official navy blue header (#03063F) with gradient styling and gold accents
+- **Tab-Based Interface**: Organized views for Analysis, Statistics, and Settings
+- **Live Video Feed**: Prominent full-width video display with real-time bounding boxes and annotations
+- **Quick Stats Dashboard**: Real-time metrics (people count, vehicle count, FPS) displayed below video
+- **Styled Alerts**: Color-coded danger/success alerts with visual priority
+- **Progress Tracking**: Real-time frame counter and analysis progress bar
+- **Responsive Design**: Works seamlessly on desktop browsers
+
+### Multi-Source Video Input
+- **📁 Video Upload**: Support for MP4, AVI, MOV, MKV, FLV, WMV formats
+  - Drag-and-drop interface
+  - Temporary secure file handling
+  - File size display and validation
+- **🎥 Webcam Stream**: Live video capture from laptop camera
+  - Real-time continuous monitoring
+  - Instant activation for live analysis
+- **📺 Codebase Video**: Pre-loaded CCTV sample for quick testing
+
+### Advanced Configuration
+- **Dynamic Settings Panel**: Sidebar sliders for real-time threshold adjustment
+- **Loitering Time**: Control sensitivity for person loitering detection (5-120s range)
+- **Vehicle Alert Time**: Configure vehicle monitoring thresholds (10-180s range)
+- **Confidence Threshold**: Adjust detection accuracy vs. false positive tradeoff
+- **Performance Metrics**: View system capabilities and detection statistics
 
 ## 📋 Requirements
 
 - **Python**: 3.10+
 - **OS**: Windows, macOS, Linux
+- **Camera/Webcam**: Required for webcam streaming feature (optional for video upload mode)
 - **GPU**: Optional (CUDA recommended for faster inference)
 
 ### Dependencies
 
 ```
 ultralytics>=8.0.0       # YOLOv11 object detection
-streamlit>=1.0           # Web interface
-opencv-python>=4.5       # Video processing
+streamlit>=1.53.0        # Web interface with improved image support
+opencv-python>=4.5       # Video processing & webcam capture
 numpy>=1.20              # Numerical operations
+torch>=2.0.0             # Deep learning framework
+torchvision>=0.15.0      # Computer vision utilities
 ```
 
 ## 🚀 Installation & Setup
@@ -90,38 +119,88 @@ streamlit run app.py
 
 The app will launch at: **http://localhost:8501**
 
-### Usage
+### Usage Guide
 
-1. **Open Dashboard**: Navigate to `http://localhost:8501` in your browser
-2. **Start Analysis**: Click the "Start Analysis" button in the sidebar
-3. **Monitor Feed**: Watch real-time video with bounding boxes and annotations
-4. **View Metrics**: See live people and vehicle counts
-5. **Check Alerts**: Monitor the alert box for suspicious activity
-6. **Stop Analysis**: Click "Stop" to end the analysis
+#### 1. Select Input Source (Sidebar)
+Choose one of three options:
+- **📁 Upload Video File**: Click to upload your own video (MP4, AVI, MOV, MKV, FLV, WMV)
+- **🎥 Webcam Stream**: Enable live analysis from your laptop camera
+- **📺 Codebase Video**: Use the pre-loaded CCTV sample
+
+#### 2. Configure Analysis Settings (Sidebar)
+Adjust thresholds before starting:
+- **Loitering Time (People)**: Duration in seconds (5-120s, default 30s)
+- **Vehicle Alert Time**: Duration in seconds (10-180s, default 60s)
+- **Detection Confidence**: Accuracy level (0.1-1.0, default 0.4)
+
+#### 3. Start Analysis
+1. Click **▶️ Start Analysis** to begin processing
+2. Watch the prominent full-width video feed display with:
+   - **Green bounding boxes**: Detected people with ID labels
+   - **Red bounding boxes**: Detected vehicles with ID labels
+3. View real-time metrics below video: people count, vehicle count, FPS
+4. Monitor alert section for suspicious activity and threat notifications
+
+#### 4. Interpret Results
+- **Green boxes**: Detected people with ID labels
+- **Red boxes**: Detected vehicles with ID labels
+- **⚠️ Alerts**: Flagged threats (loitering/suspicious vehicles)
+- **✅ Status**: "No unusual activity detected" = all clear
+
+#### 5. Stop Analysis
+Click **⏹️ Stop Analysis** to end processing and view summary report
+
+### Tab Reference
+
+| Tab | Purpose |
+|-----|---------|
+| 🎬 **Analysis** | Real-time video feed and live threat detection |
+| 📊 **Statistics** | System capabilities, detection classes, input sources |
+| ⚙️ **Settings** | Configuration reference, system info, quick links |
 
 ## 🔧 Configuration
 
-### Modify Detection Parameters
+### Threshold Settings
 
-Edit [app.py](app.py) to adjust:
+All settings are now **configurable via the sidebar** without code modifications:
+
+| Setting | Range | Default | Purpose |
+|---------|-------|---------|---------|
+| **Loitering Time (People)** | 5-120s | 30s | Controls sensitivity of person loitering detection |
+| **Vehicle Alert Time** | 10-180s | 60s | Controls sensitivity of vehicle monitoring |
+| **Detection Confidence** | 0.1-1.0 | 0.4 | Higher = fewer false positives, Lower = more detections |
+
+**Recommendation**: Start with defaults and adjust based on your specific surveillance needs
+
+### Advanced Customization (Code Level)
+
+To permanently modify defaults, edit [app.py](app.py):
 
 ```python
-# Line 51-52: Loiter time thresholds (in seconds)
-person_tracker = ObjectTracker(loiter_time=30)   # Individuals: 30 seconds
-vehicle_tracker = ObjectTracker(loiter_time=60)  # Vehicles: 60 seconds
+# Line 96-97: Default threshold values
+person_threshold_sidebar = st.sidebar.slider(
+    "Loitering Time (People)",
+    min_value=5, max_value=120, value=30  # Change 30 to your default
+)
 
-# Line 79: Detection confidence threshold
-conf=0.4  # Lower = more detections, Higher = fewer false positives
+# Line 102-105: Default vehicle time
+vehicle_threshold_sidebar = st.sidebar.slider(
+    "Vehicle Alert Time",
+    min_value=10, max_value=180, value=60  # Change 60 to your default
+)
+
+# Line 110-112: Default confidence
+conf_threshold = st.sidebar.slider(
+    "Detection Confidence",
+    min_value=0.1, max_value=1.0, value=0.4  # Change 0.4 to your default
+)
 ```
 
-### Change Video Source
+### Supported Video Formats
 
-```python
-# Line 49: Replace with your video path
-VIDEO_PATH = "video/cctv.mp4"
-# Or use webcam:
-# cap = cv2.VideoCapture(0)
-```
+- **Upload**: MP4, AVI, MOV, MKV, FLV, WMV
+- **Webcam**: Any connected USB camera or built-in laptop camera
+- **Codebase**: CCTV sample video in `video/` folder
 
 ## 🎨 Visual Guide
 

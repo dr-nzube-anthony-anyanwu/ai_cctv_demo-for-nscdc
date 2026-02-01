@@ -1,144 +1,269 @@
 # Implementation Details - AI-Driven CCTV Crime Analysis
 
+**Version 2.0.0 - Enhanced Edition**
+
 Technical documentation for developers and system architects.
 
 ## 📐 Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Streamlit Web Interface                   │
-│  (Frame Display | Metrics | Alerts | Controls)              │
-└────────────────────┬────────────────────────────────────────┘
-                     │
-┌────────────────────▼────────────────────────────────────────┐
-│                    Main Application (app.py)                │
-│  - Video Capture (OpenCV)                                   │
-│  - Model Loading (YOLOv11)                                  │
-│  - Frame Processing Loop                                    │
-└────────────────────┬────────────────────────────────────────┘
-                     │
-         ┌───────────┴────────────┐
-         │                        │
-         ▼                        ▼
-┌─────────────────────┐  ┌──────────────────┐
-│  YOLOv11 Detection  │  │ ByteTrack Module │
-│  (models/yolo11n.pt)│  │ (ultralytics)    │
-│                     │  │                  │
-│ - Object Detection  │  │ - ID Assignment  │
-│ - Confidence Score  │  │ - Tracking State │
-│ - Bounding Boxes    │  │ - Persistence    │
-└─────────┬───────────┘  └────────┬─────────┘
-          │                       │
-          └───────────┬───────────┘
+┌──────────────────────────────────────────────────────────────┐
+│              Streamlit Web Interface (V2.0.0)                │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │ Header: NSCDC Gradient (#03063F to #0a0a5e)           │  │
+│  ├────────────────────────────────────────────────────────┤  │
+│  │ Tabs: 🎬 Analysis | 📊 Statistics | ⚙️ Settings       │  │
+│  ├────────────────────────────────────────────────────────┤  │
+│  │ Sidebar: Input Source Selection (3 modes)             │  │
+│  │          Settings: Loiter Time, Vehicle Time, Conf.   │  │
+│  ├────────────────────────────────────────────────────────┤  │
+│  │ Main Content: Full-Width Video Feed + Live Metrics    │  │
+│  └────────────────────────────────────────────────────────┘  │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+┌───────────────────────▼──────────────────────────────────────┐
+│                    Video Input Module                        │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
+│  │ File Upload  │  │ Webcam Stream│  │Codebase Video│       │
+│  │ (tempfile)   │  │(cv2.Cap(0))  │  │(local path)  │       │
+│  └──────┬───────┘  └────────┬──────┘  └──────┬───────┘       │
+│         └──────────────┬─────────────────────┘               │
+│                        │                                      │
+│         cv2.VideoCapture(source)                             │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+┌───────────────────────▼──────────────────────────────────────┐
+│              Frame Processing Pipeline                       │
+│  Frame → YOLOv11 Detection → ByteTrack → ObjectTracker      │
+└───────────────────────┬──────────────────────────────────────┘
+                        │
+         ┌──────────────┴──────────────┐
+         │                             │
+         ▼                             ▼
+┌──────────────────────┐  ┌──────────────────────┐
+│  YOLOv11 Detection   │  │  ByteTrack Tracking  │
+│  (yolo11n.pt)        │  │  Algorithm           │
+│  - Detect objects    │  │  - Assign IDs        │
+│  - Get boxes/classes │  │  - Maintain state    │
+│  - Confidence scores │  │  - Handle occlusion  │
+└────────┬─────────────┘  └────────┬─────────────┘
+         │                         │
+         └────────────┬────────────┘
                       │
          ┌────────────▼────────────┐
          │                         │
          ▼                         ▼
-┌──────────────────────┐  ┌─────────────────┐
-│ ObjectTracker Class  │  │ Annotation Engine
-│ (utils/tracker.py)   │  │ (OpenCV Drawing)
-│                      │  │                 │
-│ - Track Objects      │  │ - Draw Boxes    │
-│ - Detect Loitering   │  │ - Add Labels    │
-│ - Calculate Duration │  │ - RGB Conversion│
-└──────────┬───────────┘  └────────┬────────┘
-           │                       │
-           └───────────┬───────────┘
-                       │
-                       ▼
-            ┌──────────────────────┐
-            │ Streamlit Display    │
-            │ & Alert Generation   │
-            └──────────────────────┘
+┌──────────────────────┐  ┌──────────────────────┐
+│ ObjectTracker        │  │ Annotation Engine    │
+│ (utils/tracker.py)   │  │ (OpenCV + Streamlit) │
+│ - Track per object   │  │ - Draw boxes (green/ │
+│ - Duration calc.     │  │   red by class)      │
+│ - Threshold compare  │  │ - Add labels & IDs   │
+│ - Alert trigger      │  │ - RGB conversion     │
+└────────┬─────────────┘  └────────┬─────────────┘
+         │                         │
+         └────────────┬────────────┘
+                      │
+        ┌─────────────▼──────────────┐
+        │ Streamlit Display Updates  │
+        │ - Video feed (full width)  │
+        │ - Live metrics (3 cols)    │
+        │ - Styled alerts (color)    │
+        │ - Progress bar             │
+        └────────────────────────────┘
 ```
 
 ## 🔌 Component Details
 
-### 1. **app.py** - Main Application
+### 1. **app.py** - Main Application (V2.0.0: ~600 lines)
 
-#### Initialization Phase
+#### UI/UX Components
+
+**Header Section:**
 ```python
-# Load model with caching for performance
-@st.cache_resource
-def load_model():
-    model = YOLO("models/yolo11n.pt")
-    return model
+st.markdown("""
+    <div class="header-container">
+        <h1>🎥 NSCDC AI-Driven CCTV Crime Analysis System</h1>
+        ...
+    </div>
+""", unsafe_allow_html=True)
+```
+- Gradient background: #03063F → #0a0a5e (NSCDC navy blue)
+- Official NSCDC branding and tagline
+- Professional CSS styling
 
-# Initialize two separate trackers
-person_tracker = ObjectTracker(loiter_time=30)
-vehicle_tracker = ObjectTracker(loiter_time=60)
+**Tab-Based Interface:**
+```python
+tab1, tab2, tab3 = st.tabs(["🎬 Analysis", "📊 Statistics", "⚙️ Settings"])
+
+with tab1:
+    # Main analysis feed with video and metrics
+with tab2:
+    # Statistics and system info
+with tab3:
+    # Configuration reference and settings
 ```
 
-**Key Features:**
-- `@st.cache_resource`: Caches model in memory across reruns
-- Separate trackers for different object classes
-- Different thresholds: people (30s), vehicles (60s)
-
-#### Video Capture
+**Sidebar Configuration:**
 ```python
-VIDEO_PATH = "video/cctv.mp4"
-cap = cv2.VideoCapture(VIDEO_PATH)
+input_source = st.sidebar.radio(
+    "Select Video Source:",
+    ["📁 Upload Video File", "🎥 Webcam Stream", "📺 Codebase Video"]
+)
+
+person_threshold_sidebar = st.sidebar.slider(
+    "Loitering Time (People)", 5, 120, 30, 5
+)
+vehicle_threshold_sidebar = st.sidebar.slider(
+    "Vehicle Alert Time", 10, 180, 60, 10
+)
+conf_threshold = st.sidebar.slider(
+    "Detection Confidence", 0.1, 1.0, 0.4, 0.05
+)
 ```
 
-**Supports:**
-- Local video files
-- Network streams (RTSP, HTTP)
-- Webcam input (`cap = cv2.VideoCapture(0)`)
+#### Video Input Module (NEW in V2.0.0)
 
-#### Detection Loop
+**Mode 1: File Upload**
 ```python
-if start:  # Triggered by Streamlit button
-    while cap.isOpened():
-        ret, frame = cap.read()
-        if not ret:
-            break
-        
-        # Run inference
-        results = model.track(
-            frame,
-            persist=True,              # Keep track IDs between frames
-            tracker="bytetrack.yaml",   # Use ByteTrack algorithm
-            conf=0.4                    # 40% confidence threshold
-        )
-```
-
-**Parameters:**
-- `persist=True`: Maintains object IDs across frames
-- `conf=0.4`: Detection confidence (0-1 scale, 0.4 = 40%)
-- `bytetrack.yaml`: High-performance tracking algorithm
-
-#### Frame Processing
-```python
-if results[0].boxes is not None and results[0].boxes.id is not None:
-    boxes = results[0].boxes.xyxy.cpu().numpy()      # (x1,y1,x2,y2)
-    classes = results[0].boxes.cls.cpu().numpy()     # Class indices
-    ids = results[0].boxes.id.cpu().numpy()          # Track IDs
+if input_source == "📁 Upload Video File":
+    uploaded_file = st.file_uploader(
+        "Select a video file",
+        type=["mp4", "avi", "mov", "mkv", "flv", "wmv"]
+    )
     
-    for box, cls, track_id in zip(boxes, classes, ids):
-        x1, y1, x2, y2 = map(int, box)
-        label = model.names[int(cls)]  # Get class name
+    if uploaded_file is not None:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_file:
+            tmp_file.write(uploaded_file.getbuffer())
+            video_path = tmp_file.name
+```
+- Uses `tempfile` module for secure temporary storage
+- Supports 6 video formats
+- File size validation and display
+
+**Mode 2: Webcam Stream**
+```python
+elif input_source == "🎥 Webcam Stream":
+    use_webcam = True
+    cap = cv2.VideoCapture(0)  # Default laptop camera
+```
+- Real-time live streaming from device camera
+- Instant activation without file upload
+
+**Mode 3: Codebase Video**
+```python
+else:
+    video_path = "video/cctv.mp4"
+    cap = cv2.VideoCapture(video_path)
+```
+- Pre-loaded demo video for quick testing
+#### Display Pipeline (Real-Time Rendering)
+
+**Full-Width Video Feed:**
+```python
+# Main display area (prominent position)
+frame_placeholder = st.empty()
+
+# During processing loop:
+frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+frame_placeholder.image(frame_rgb, width="stretch")
+```
+- Full-width video display with Streamlit
+- Updates every frame in real-time
+- Shows annotated video with bounding boxes
+
+**Live Metrics (3 Columns Below Video):**
+```python
+col1, col2, col3 = st.columns(3)
+with col1:
+    metric_people = st.empty()      # Updates: people count
+with col2:
+    metric_vehicles = st.empty()    # Updates: vehicle count
+with col3:
+    metric_fps = st.empty()         # Updates: processing speed
+
+# During loop:
+metric_people.metric("👥 People Detected", people_count)
+metric_vehicles.metric("🚗 Vehicles Detected", vehicle_count)
+metric_fps.metric("⚡ FPS", f"{current_fps:.1f}")
 ```
 
-**Data Flow:**
-1. `results[0]`: First (only) batch item
-2. `boxes.xyxy`: Bounding box coordinates
-3. `classes.cls`: Class IDs (0=person, 2=car, etc.)
-4. `boxes.id`: Persistent tracking IDs
+**Annotation Engine (OpenCV):**
+```python
+for box, cls, track_id in zip(boxes, classes, ids):
+    x1, y1, x2, y2 = map(int, box)
+    label = model.names[int(cls)]
+    
+    # Color coding by class
+    if label == "person":
+        color = (0, 255, 0)  # Green: BGR format
+    else:
+        color = (0, 0, 255)  # Red: BGR format
+    
+    # Draw bounding box
+    cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+    
+    # Draw label background and text
+    label_text = f"{label.upper()} ID {int(track_id)}"
+    (text_width, text_height) = cv2.getTextSize(
+        label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2
+    )[0]
+    
+    cv2.rectangle(
+        frame,
+        (x1, y1 - text_height - 10),
+        (x1 + text_width, y1),
+        color,
+        -1  # Filled rectangle
+    )
+    
+    cv2.putText(
+        frame,
+        label_text,
+        (x1, y1 - 5),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.6,
+        (255, 255, 255),  # White text
+        2
+    )
+```
+
+**Styled Alerts:**
+```python
+if alerts:
+    alert_html = '<div class="alert-danger">'
+    alert_html += "<h4>⚠️ THREATS DETECTED</h4>"
+    for alert in alerts:
+        alert_html += f"<p>• {alert}</p>"
+    alert_html += '</div>'
+    alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
+else:
+    alert_html = '<div class="alert-success">'
+    alert_html += "<p>✅ No unusual activity detected</p>"
+    alert_html += '</div>'
+    alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
+```
+- Red alerts (#ffebee background) for threats
+- Green alerts (#e8f5e9 background) for clear status
+- Real-time updates with CSS styling
+
+**Progress Tracking:**
+```python
+progress_bar = st.progress(0)
+status_text = st.empty()
+
+# During loop:
+progress_value = frame_count / total_frames
+progress_bar.progress(min(progress_value, 1.0))
+status_text.text(
+    f"Processing: {frame_count}/{total_frames} frames | "
+    f"Total Alerts: {total_alerts} | Elapsed: {elapsed:.1f}s"
+)
+```
 
 ---
 
 ### 2. **utils/tracker.py** - Object Tracker
-
-#### ObjectTracker Class
-
-```python
-class ObjectTracker:
-    def __init__(self, loiter_time=30):
-        self.object_times = {}      # {track_id: first_seen_timestamp}
-        self.loiter_time = loiter_time  # Threshold in seconds
-```
-
-#### Update Method
 
 ```python
 def update(self, track_id):
