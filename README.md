@@ -1,8 +1,8 @@
 # AI-Driven CCTV Crime Analysis Dashboard for NSCDC
 
-**Version 2.0.0 - Enhanced Edition**
+**Version 2.1.0 - Audio Alert Enhancement**
 
-A professional real-time surveillance system powered by YOLOv11 deep learning model to detect and track suspicious behavior in CCTV footage for Nigeria Security & Civil Defence Corps (NSCDC). Enhanced with professional UI/UX, multi-source video input, and advanced configuration options.
+A professional real-time surveillance system powered by YOLOv11 deep learning model to detect and track suspicious behavior in CCTV footage for Nigeria Security & Civil Defence Corps (NSCDC). Enhanced with professional UI/UX, multi-source video input, audio alerts, and advanced configuration options.
 
 ## 🎯 Features
 
@@ -20,6 +20,7 @@ A professional real-time surveillance system powered by YOLOv11 deep learning mo
 - **Live Video Feed**: Prominent full-width video display with real-time bounding boxes and annotations
 - **Quick Stats Dashboard**: Real-time metrics (people count, vehicle count, FPS) displayed below video
 - **Styled Alerts**: Color-coded danger/success alerts with visual priority
+- **Audio Alerts**: Optional beep sound with configurable cooldown for suspicious activities
 - **Progress Tracking**: Real-time frame counter and analysis progress bar
 - **Responsive Design**: Works seamlessly on desktop browsers
 
@@ -35,6 +36,7 @@ A professional real-time surveillance system powered by YOLOv11 deep learning mo
 
 ### Advanced Configuration
 - **Dynamic Settings Panel**: Sidebar sliders for real-time threshold adjustment
+- **Audio Alert Toggle**: Enable/disable beep sound for threat detection (🔔 Enable Alert Sound checkbox)
 - **Loitering Time**: Control sensitivity for person loitering detection (5-120s range)
 - **Vehicle Alert Time**: Configure vehicle monitoring thresholds (10-180s range)
 - **Confidence Threshold**: Adjust detection accuracy vs. false positive tradeoff
@@ -128,7 +130,13 @@ Choose one of three options:
 - **📺 Codebase Video**: Use the pre-loaded CCTV sample
 
 #### 2. Configure Analysis Settings (Sidebar)
-Adjust thresholds before starting:
+
+**Audio Alerts (NEW):**
+- Toggle **🔔 Enable Alert Sound** to turn audio alerts ON/OFF
+- When enabled: Beep plays once when threats detected (7-second cooldown between sounds)
+- When disabled: Visual alerts still display normally, no audio plays
+
+**Detection Thresholds:**
 - **Loitering Time (People)**: Duration in seconds (5-120s, default 30s)
 - **Vehicle Alert Time**: Duration in seconds (10-180s, default 60s)
 - **Detection Confidence**: Accuracy level (0.1-1.0, default 0.4)
@@ -159,6 +167,23 @@ Click **⏹️ Stop Analysis** to end processing and view summary report
 | ⚙️ **Settings** | Configuration reference, system info, quick links |
 
 ## 🔧 Configuration
+
+## 🔧 Configuration
+
+### Audio Alert Settings
+
+**Control**: 🔔 Enable Alert Sound (sidebar checkbox)
+- **When ON**: Short beep plays when suspicious activity detected (once per 7-second cooldown)
+- **When OFF**: No audio, but visual alerts continue displaying
+- **Cooldown**: Prevents alert spam - minimum 7 seconds between sounds
+- **Sound File**: `assets/alert.wav` (short, non-intrusive beep)
+- **Behavior**: Works with both file upload and webcam modes
+
+**Why Use Audio Alerts?**
+- ✅ Draws immediate attention of security officer
+- ✅ Prevents missing alerts during long monitoring sessions
+- ✅ Configurable on/off toggle without app restart
+- ✅ Cooldown mechanism prevents alert fatigue
 
 ### Threshold Settings
 
@@ -338,6 +363,6 @@ For issues or questions:
 
 ---
 
-**Version**: 1.0.0  
+**Version**: 2.1.0 (Audio Alert Enhancement)
 **Last Updated**: February 2026  
 **Tested On**: Python 3.10, Windows 11, Ubuntu 22.04

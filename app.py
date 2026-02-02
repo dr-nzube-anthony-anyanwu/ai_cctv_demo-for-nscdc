@@ -6,6 +6,7 @@ from utils.tracker import ObjectTracker
 import os
 import tempfile
 import time
+import base64
 from pathlib import Path
 
 # =====================================================
@@ -17,6 +18,22 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# =====================================================
+# SESSION STATE INITIALIZATION (for audio alert)
+# =====================================================
+if 'alert_sound_enabled' not in st.session_state:
+    st.session_state.alert_sound_enabled = False
+if 'last_alert_sound_time' not in st.session_state:
+    st.session_state.last_alert_sound_time = 0
+if 'trigger_audio_playback' not in st.session_state:
+    st.session_state.trigger_audio_playback = False
+
+# =====================================================
+# AUDIO ALERT CONFIGURATION
+# =====================================================
+ALERT_SOUND_PATH = "assets/alert.wav"
+ALERT_COOLDOWN_SECONDS = 7  # Cooldown period between alert sounds
 
 # Custom CSS for professional NSCDC branding
 st.markdown("""
@@ -131,6 +148,24 @@ input_source = st.sidebar.radio(
 
 st.sidebar.divider()
 st.sidebar.markdown("### 📊 Settings")
+
+# =====================================================
+# AUDIO ALERT CONTROL
+# =====================================================
+st.sidebar.markdown("### 🔔 Alert Sound")
+st.session_state.alert_sound_enabled = st.sidebar.checkbox(
+    "Enable Alert Sound",
+    value=st.session_state.alert_sound_enabled,
+    help="Play a beep sound when suspicious activity is detected"
+)
+
+if st.session_state.alert_sound_enabled:
+    st.sidebar.info("🔊 Alert sound is ON\n(Cooldown: 7 seconds between alerts)")
+else:
+    st.sidebar.info("🔇 Alert sound is OFF\n(Visual alerts still active)")
+
+st.sidebar.divider()
+st.sidebar.markdown("### 🎯 Detection Thresholds")
 person_threshold_sidebar = st.sidebar.slider(
     "Loitering Time (People)",
     min_value=5, max_value=120, value=30, step=5,
@@ -394,15 +429,52 @@ with tab1:
                 f"Total Alerts: {total_alerts} | Elapsed: {elapsed:.1f}s"
             )
             
-            # Display alerts
+            # =====================================================
+            # ALERT HANDLING & AUDIO PLAYBACK
+            # =====================================================
             if alerts:
+                # Display visual alert
                 alert_html = '<div class="alert-danger">'
                 alert_html += "<h4>⚠️ THREATS DETECTED</h4>"
                 for alert in alerts:
                     alert_html += f"<p>• {alert}</p>"
                 alert_html += '</div>'
                 alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
+                
+                # =====================================================
+                # AUDIO ALERT LOGIC (NEW)
+                # =====================================================
+                # Check if sound alerts are enabled and cooldown has passed
+                current_time = time.time()
+                time_since_last_alert = current_time - st.session_state.last_alert_sound_time
+                
+                if (st.session_state.alert_sound_enabled and 
+                    time_since_last_alert >= ALERT_COOLDOWN_SECONDS and 
+                    os.path.exists(ALERT_SOUND_PATH)):
+                    
+                    # Update last alert time for cooldown mechanism
+                    st.session_state.last_alert_sound_time = current_time
+                    
+                    # Play alert sound using base64 encoding for auto-play
+                    try:
+                        with open(ALERT_SOUND_PATH, 'rb') as audio_file:
+                            audio_data = audio_file.read()
+                        
+                        # Encode audio to base64 for inline HTML playback
+                        audio_base64 = base64.b64encode(audio_data).decode()
+                        
+                        # Create audio HTML element with autoplay
+                        audio_html = f'''
+                        <audio autoplay="autoplay" style="display:none;">
+                            <source src="data:audio/wav;base64,{audio_base64}" type="audio/wav">
+                        </audio>
+                        '''
+                        st.write(audio_html, unsafe_allow_html=True)
+                    except Exception as e:
+                        # Fail silently to avoid disrupting analysis
+                        pass
             else:
+                # No alerts - display success message
                 alert_html = '<div class="alert-success">'
                 alert_html += "<p>✅ No unusual activity detected</p>"
                 alert_html += '</div>'

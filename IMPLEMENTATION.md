@@ -1,6 +1,6 @@
 # Implementation Details - AI-Driven CCTV Crime Analysis
 
-**Version 2.0.0 - Enhanced Edition**
+**Version 2.1.0 - Audio Alert Enhancement**
 
 Technical documentation for developers and system architects.
 
@@ -75,7 +75,7 @@ Technical documentation for developers and system architects.
 
 ## 🔌 Component Details
 
-### 1. **app.py** - Main Application (V2.0.0: ~600 lines)
+### 1. **app.py** - Main Application (V2.1.0: ~650 lines)
 
 #### UI/UX Components
 
@@ -247,6 +247,53 @@ else:
 - Green alerts (#e8f5e9 background) for clear status
 - Real-time updates with CSS styling
 
+**Audio Alert System (NEW in V2.0.0):**
+```python
+# Session state for audio alerts (initialized at app startup)
+if "alert_sound_enabled" not in st.session_state:
+    st.session_state.alert_sound_enabled = False
+if "last_alert_time" not in st.session_state:
+    st.session_state.last_alert_time = 0
+
+# Sidebar toggle control
+alert_sound_enabled = st.sidebar.checkbox(
+    "🔔 Enable Alert Sound",
+    value=st.session_state.alert_sound_enabled,
+    help="Play beep sound when threats detected (7-second cooldown)"
+)
+st.session_state.alert_sound_enabled = alert_sound_enabled
+
+# Audio playback logic (triggered when alerts detected)
+if alerts and alert_sound_enabled:
+    current_time = time.time()
+    # Cooldown: 7 seconds minimum between sounds
+    if current_time - st.session_state.last_alert_time > 7:
+        try:
+            # Load and play audio file
+            with open("assets/alert.wav", "rb") as audio_file:
+                audio_bytes = audio_file.read()
+            st.audio(audio_bytes, format="audio/wav", autoplay=True)
+            st.session_state.last_alert_time = current_time
+        except FileNotFoundError:
+            st.warning("⚠️ Alert sound file not found at assets/alert.wav")
+```
+
+**Implementation Details:**
+- **Session State**: Stores `alert_sound_enabled` (boolean) and `last_alert_time` (timestamp)
+- **Cooldown Mechanism**: 7-second minimum between audio plays prevents alert spam
+- **Autoplay**: `autoplay=True` plays sound immediately without user interaction
+- **Safety**: Wrapped in try-except for missing audio files
+- **Performance**: Non-blocking; audio plays in background without halting video processing
+- **User Control**: Toggle can be switched ON/OFF at any time during runtime
+
+**Key Behaviors:**
+| Scenario | Audio Plays | Visual Alert |
+|----------|-----------|-------------|
+| Threat detected + Toggle ON + Cooldown elapsed | ✅ Yes | ✅ Yes |
+| Threat detected + Toggle OFF | ❌ No | ✅ Yes |
+| Threat detected + Toggle ON + Cooldown not elapsed | ❌ No | ✅ Yes |
+| No threats detected | N/A | ✅ Green (all-clear) |
+
 **Progress Tracking:**
 ```python
 progress_bar = st.progress(0)
@@ -260,6 +307,80 @@ status_text.text(
     f"Total Alerts: {total_alerts} | Elapsed: {elapsed:.1f}s"
 )
 ```
+
+#### Audio Alert System (NEW in V2.0.0)
+
+**Session State Initialization:**
+```python
+# Initialize session state for audio alerts
+if 'alert_sound_enabled' not in st.session_state:
+    st.session_state.alert_sound_enabled = False
+if 'last_alert_sound_time' not in st.session_state:
+    st.session_state.last_alert_sound_time = 0
+
+# Configuration
+ALERT_SOUND_PATH = "assets/alert.wav"
+ALERT_COOLDOWN_SECONDS = 7
+```
+
+**Sidebar Control:**
+```python
+st.sidebar.markdown("### 🔔 Alert Sound")
+st.session_state.alert_sound_enabled = st.sidebar.checkbox(
+    "Enable Alert Sound",
+    value=st.session_state.alert_sound_enabled,
+    help="Play a beep sound when suspicious activity is detected"
+)
+
+if st.session_state.alert_sound_enabled:
+    st.sidebar.info("🔊 Alert sound is ON\n(Cooldown: 7 seconds between alerts)")
+else:
+    st.sidebar.info("🔇 Alert sound is OFF\n(Visual alerts still active)")
+```
+
+**Audio Playback Logic (During Alert Detection):**
+```python
+if alerts:
+    # Display visual alert
+    alert_html = '<div class="alert-danger">...'
+    alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
+    
+    # Audio alert with cooldown mechanism
+    current_time = time.time()
+    time_since_last_alert = current_time - st.session_state.last_alert_sound_time
+    
+    if (st.session_state.alert_sound_enabled and 
+        time_since_last_alert >= ALERT_COOLDOWN_SECONDS and 
+        os.path.exists(ALERT_SOUND_PATH)):
+        
+        # Update cooldown timer
+        st.session_state.last_alert_sound_time = current_time
+        
+        # Play audio using base64 encoding
+        try:
+            with open(ALERT_SOUND_PATH, 'rb') as audio_file:
+                audio_data = audio_file.read()
+            
+            audio_base64 = base64.b64encode(audio_data).decode()
+            
+            audio_html = f'''
+            <audio autoplay="autoplay" style="display:none;">
+                <source src="data:audio/wav;base64,{audio_base64}" type="audio/wav">
+            </audio>
+            '''
+            st.write(audio_html, unsafe_allow_html=True)
+        except Exception as e:
+            # Fail silently to avoid disrupting analysis
+            pass
+```
+
+**Key Features:**
+- ✅ No external audio libraries required (uses Streamlit's HTML audio)
+- ✅ Session state prevents rapid-fire sounds
+- ✅ Cooldown mechanism enforces 7-second minimum between alerts
+- ✅ Base64 encoding allows audio to play inline
+- ✅ Non-blocking, safe for live demos
+- ✅ Graceful error handling
 
 ---
 
