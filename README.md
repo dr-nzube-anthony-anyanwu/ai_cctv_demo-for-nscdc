@@ -1,4 +1,4 @@
-# AI-Driven CCTV Crime Analysis Dashboard for NSCDC
+# AI-Driven CCTV Crime Analysis Dashboard for NSCDC (IntelWatch AI)
 
 **Version 2.1.0 - Audio Alert Enhancement**
 

@@ -105,7 +105,7 @@ st.markdown("""
 # =====================================================
 st.markdown("""
     <div class="header-container">
-        <h1>🎥 NSCDC AI-Driven CCTV Crime Analysis System</h1>
+        <h1>🎥 NSCDC AI-Driven CCTV Crime Analysis System (IntelWatch AI)</h1>
         <p style="font-size: 16px; margin: 0;">Real-time Threat Detection & Monitoring Dashboard</p>
         <p style="font-size: 12px; color: #ffc107; margin-top: 10px;">Nigeria Security & Civil Defence Corps</p>
     </div>
